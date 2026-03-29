@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+eggs/
+*.egg
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Config files with secrets (keep template)
+config/*.yaml
+config/*.yml
+!config/config.yaml.example
+config/user_config.json
+config/user_secrets.json
+
+# Data files
+data/
+results/
+*.db
+*.sqlite
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.local
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Large demo files
+demo/output/
