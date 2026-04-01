@@ -1,0 +1,72 @@
+{
+    "api_providers": {
+        "openai": {
+            "name": "OpenAI",
+            "base_url": "https://api.openai.com/v1",
+            "models": ["gpt-4o", "gpt-4-turbo", "gpt-3.5-turbo"],
+            "default_model": "gpt-4o",
+            "supports_vision": true,
+            "supports_function_calling": true,
+            "requires_key": true
+        },
+        "anthropic": {
+            "name": "Anthropic (Claude)",
+            "base_url": "https://api.anthropic.com/v1",
+            "models": ["claude-3-5-sonnet-20241022", "claude-3-opus-20240229", "claude-3-haiku-20240307"],
+            "default_model": "claude-3-5-sonnet-20241022",
+            "supports_vision": true,
+            "supports_function_calling": false,
+            "requires_key": true
+        },
+        "ollama": {
+            "name": "Ollama (Local)",
+            "base_url": "http://localhost:11434/v1",
+            "models": ["llama3.1", "qwen2.5", "mistral", "codellama"],
+            "default_model": "llama3.1",
+            "supports_vision": false,
+            "supports_function_calling": false,
+            "requires_key": false,
+            "description": "本地部署，需要先安装Ollama"
+        },
+        "groq": {
+            "name": "Groq",
+            "base_url": "https://api.groq.com/openai/v1",
+            "models": ["llama-3.1-70b-versatile", "mixtral-8x7b-32768"],
+            "default_model": "llama-3.1-70b-versatile",
+            "supports_vision": false,
+            "supports_function_calling": true,
+            "requires_key": true
+        },
+        "deepseek": {
+            "name": "DeepSeek",
+            "base_url": "https://api.deepseek.com/v1",
+            "models": ["deepseek-chat", "deepseek-coder"],
+            "default_model": "deepseek-chat",
+            "supports_vision": false,
+            "supports_function_calling": true,
+            "requires_key": true
+        },
+        "custom": {
+            "name": "自定义 API",
+            "base_url": "",
+            "models": [],
+            "default_model": "",
+            "supports_vision": false,
+            "supports_function_calling": true,
+            "requires_key": true,
+            "description": "支持任意兼容OpenAI格式的API服务商"
+        }
+    },
+    "analysis_defaults": {
+        "max_iterations": 10,
+        "timeout_seconds": 300,
+        "default_species": "human",
+        "blast_db": "nr",
+        "literature_top_k": 10
+    },
+    "storage": {
+        "upload_dir": "data/uploads",
+        "result_dir": "data/results",
+        "report_dir": "data/reports"
+    }
+}

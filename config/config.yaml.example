@@ -1,0 +1,21 @@
+# API Providers Configuration
+# Copy this file to config.yaml and fill in your API keys
+
+api_providers:
+  - id: openai
+    name: OpenAI
+    base_url: https://api.openai.com/v1
+    default_model: gpt-4
+    api_key: YOUR_API_KEY_HERE
+
+  - id: anthropic
+    name: Anthropic Claude
+    base_url: https://api.anthropic.com
+    default_model: claude-3-opus-20240229
+    api_key: YOUR_API_KEY_HERE
+
+  - id: local
+    name: Local Model
+    base_url: http://localhost:8000/v1
+    default_model: your-local-model
+    api_key: not-needed

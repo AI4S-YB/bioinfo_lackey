@@ -1,0 +1,49 @@
+name: rna-seq
+channels:
+  - bioconda
+  - conda-forge
+  - defaults
+dependencies:
+  # 质控工具
+  - fastp
+  - fastqc
+  - trimmomatic
+
+  # 比对工具
+  - hisat2
+  - samtools
+  - bwa
+
+  # 转录本组装与定量
+  - stringtie
+  - subread
+  - htseq
+
+  # 差异表达分析
+  - bioconductor-deseq2
+  - bioconductor-edger
+  - bioconductor-limma
+
+  # R语言基础
+  - r-base
+  - r-tidyverse
+  - r-ggplot2
+  - r-pheatmap
+
+  # Python工具
+  - python
+  - pandas
+  - numpy
+  - scipy
+  - matplotlib
+  - seaborn
+
+  # 其他工具
+  - multiqc
+  - bedtools
+  - gffread
+  - seqkit
+
+  # R可视化包
+  - r-ggpubr
+  - r-rcolorbrewer

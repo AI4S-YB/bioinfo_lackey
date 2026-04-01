@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>RNA-seq 分析流程图</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f1419;
+            color: #eee;
+            overflow: hidden;
+            height: 100vh;
+        }
+        #toolbar {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(15, 20, 30, 0.95);
+            padding: 10px 15px;
+            border-radius: 8px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+            border: 1px solid #2a3a5a;
+        }
+        #toolbar button {
+            background: #1a2a3a;
+            color: #8b9dc3;
+            border: 1px solid #3a4a6a;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        #toolbar button:hover { background: #2a3a4a; color: #fff; }
+        #toolbar span { color: #666; align-self: center; font-size: 12px; }
+        #svg-container {
+            width: 100vw;
+            height: 100vh;
+            cursor: grab;
+        }
+        #svg-container:active { cursor: grabbing; }
+        .node { cursor: move; }
+        .node rect { rx: 10; transition: all 0.2s; }
+        .node:hover rect { filter: brightness(1.2); }
+        .node text { fill: #fff; pointer-events: none; }
+        .node-subtitle { fill: #888; font-size: 11px; }
+        .node-small { fill: #ccc; font-size: 10px; }
+        .edge { stroke-width: 2; fill: none; }
+        .arrow { fill: #5a6a8a; }
+        .panel { fill: rgba(20, 30, 50, 0.8); stroke: #2a3a5a; rx: 8; }
+        .legend-text { fill: #8b9dc3; font-size: 11px; }
+        .title-text { fill: #fff; font-size: 16px; font-weight: bold; }
+        .section-title { fill: #5a6a8a; font-size: 12px; }
+        .file-box { fill: #1a2a3a; stroke: #3a4a6a; rx: 4; }
+        .file-text { fill: #aab; font-size: 9px; }
+        .stat-value { fill: #4ade80; font-size: 14px; font-weight: bold; }
+        .stat-label { fill: #6b7280; font-size: 10px; }
+        .metric-card { fill: rgba(30, 40, 60, 0.9); stroke: #2a4a6a; rx: 6; }
+    </style>
+</head>
+<body>
+    <div id="toolbar">
+        <button onclick="resetView()">🔄 重置</button>
+        <button onclick="zoomIn()">➕ 放大</button>
+        <button onclick="zoomOut()">➖ 缩小</button>
+        <span>| 拖拽画布移动 | 拖拽节点移动 | 滚轮缩放</span>
+    </div>
+
+    <svg id="mainSvg" width="100%" height="100%">
+        <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 L2,4 Z" class="arrow"/>
+            </marker>
+            <filter id="glow">
+                <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                <feMerge>
+                    <feMergeNode in="coloredBlur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+            </filter>
+            <linearGradient id="grad-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#3b82f6"/>
+                <stop offset="100%" style="stop-color:#1d4ed8"/>
+            </linearGradient>
+            <linearGradient id="grad-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#8b5cf6"/>
+                <stop offset="100%" style="stop-color:#6d28d9"/>
+            </linearGradient>
+            <linearGradient id="grad-green" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#10b981"/>
+                <stop offset="100%" style="stop-color:#059669"/>
+            </linearGradient>
+            <linearGradient id="grad-orange" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#f59e0b"/>
+                <stop offset="100%" style="stop-color:#d97706"/>
+            </linearGradient>
+            <linearGradient id="grad-pink" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#ec4899"/>
+                <stop offset="100%" style="stop-color:#db2777"/>
+            </linearGradient>
+        </defs>
+
+        <g id="viewport" transform="translate(50, 50)">
+            <!-- Title -->
+            <text x="500" y="0" text-anchor="middle" class="title-text">RNA-seq 分析流程与文件继承关系</text>
+
+            <!-- ==================== INPUT SECTION ==================== -->
+            <g transform="translate(0, 30)">
+                <text x="0" y="0" class="section-title">📥 INPUT | 输入</text>
+
+                <g class="node" transform="translate(0, 15)">
+                    <rect width="140" height="70" fill="url(#grad-blue)" filter="url(#glow)"/>
+                    <text x="70" y="25" text-anchor="middle">📂 FASTQ Directory</text>
+                    <text x="70" y="42" text-anchor="middle" class="node-subtitle">双端测序文件目录</text>
+                    <text x="70" y="58" text-anchor="middle" class="node-small">*_R1.fastq.gz</text>
+                </g>
+
+                <g class="node" transform="translate(160, 15)">
+                    <rect width="130" height="70" fill="#1e3a5f" stroke="#3b82f6"/>
+                    <text x="65" y="25" text-anchor="middle">🧬 Reference Genome</text>
+                    <text x="65" y="42" text-anchor="middle" class="node-subtitle">hg38 / mm10 / 自定义</text>
+                    <text x="65" y="58" text-anchor="middle" class="node-small">.fasta / .fa</text>
+                </g>
+
+                <g class="node" transform="translate(310, 15)">
+                    <rect width="130" height="70" fill="#1e3a5f" stroke="#3b82f6"/>
+                    <text x="65" y="25" text-anchor="middle">📝 GTF Annotation</text>
+                    <text x="65" y="42" text-anchor="middle" class="node-subtitle">基因注释文件</text>
+                    <text x="65" y="58" text-anchor="middle" class="node-small">*.gtf / *.gff3</text>
+                </g>
+
+                <text x="0" y="110" class="legend-text">用户提供路径 → 自动检测样本</text>
+            </g>
+
+            <!-- ==================== QC SECTION ==================== -->
+            <g transform="translate(0, 180)">
+                <text x="0" y="0" class="section-title">🔬 QC | 质量控制</text>
+
+                <!-- FastQC -->
+                <g class="node" transform="translate(0, 15)">
+                    <rect width="130" height="85" fill="url(#grad-orange)"/>
+                    <text x="65" y="22" text-anchor="middle" font-weight="bold">FastQC</text>
+                    <text x="65" y="40" text-anchor="middle" class="node-subtitle">质量评估</text>
+                    <text x="10" y="60" class="node-small">• Base Quality</text>
+                    <text x="10" y="73" class="node-small">• GC Content</text>
+                </g>
+
+                <!-- FastP -->
+                <g class="node" transform="translate(150, 15)">
+                    <rect width="130" height="85" fill="url(#grad-orange)"/>
+                    <text x="65" y="22" text-anchor="middle" font-weight="bold">FastP</text>
+                    <text x="65" y="40" text-anchor="middle" class="node-subtitle">过滤 & 接头切除</text>
+                    <text x="10" y="60" class="node-small">• Q30 Filtering</text>
+                    <text x="10" y="73" class="node-small">• Adapter Trim</text>
+                </g>
+
+                <!-- QC Output Files -->
+                <g transform="translate(300, 15)">
+                    <rect width="150" height="85" class="panel"/>
+                    <text x="10" y="18" class="legend-text">输出文件:</text>
+
+                    <rect x="10" y="28" width="130" height="22" class="file-box"/>
+                    <text x="20" y="43" class="file-text">sample_fastqc.html</text>
+
+                    <rect x="10" y="54" width="130" height="22" class="file-box"/>
+                    <text x="20" y="69" class="file-text">sample_R1.fastp.fastq.gz</text>
+                </g>
+
+                <!-- QC Arrows -->
+                <path class="edge" d="M140,57 L150,57" stroke="#f59e0b" marker-end="url(#arrow)"/>
+                <path class="edge" d="M280,57 L300,57" stroke="#f59e0b" marker-end="url(#arrow)"/>
+            </g>
+
+            <!-- ==================== ALIGNMENT SECTION ==================== -->
+            <g transform="translate(0, 340)">
+                <text x="0" y="0" class="section-title">🧬 ALIGNMENT | 序列比对</text>
+
+                <!-- HISAT2 -->
+                <g class="node" transform="translate(0, 15)">
+                    <rect width="130" height="85" fill="url(#grad-purple)"/>
+                    <text x="65" y="22" text-anchor="middle" font-weight="bold">HISAT2</text>
+                    <text x="65" y="40" text-anchor="middle" class="node-subtitle">快速比对</text>
+                    <text x="10" y="60" class="node-small">• ~2min/sample</text>
+                    <text x="10" y="73" class="node-small">• 低内存</text>
+                </g>
+
+                <!-- STAR -->
+                <g class="node" transform="translate(150, 15)">
+                    <rect width="130" height="85" fill="url(#grad-purple)"/>
+                    <text x="65" y="22" text-anchor="middle" font-weight="bold">⭐ STAR</text>
+                    <text x="65" y="40" text-anchor="middle" class="node-subtitle">高敏感度</text>
+                    <text x="10" y="60" class="node-small">• 新物种</text>
+                    <text x="10" y="73" class="node-small">• 复杂转录本</text>
+                </g>
+
+                <!-- Alignment Output -->
+                <g transform="translate(300, 15)">
+                    <rect width="150" height="85" class="panel"/>
+                    <text x="10" y="18" class="legend-text">输出文件:</text>
+
+                    <rect x="10" y="28" width="130" height="22" class="file-box"/>
+                    <text x="20" y="43" class="file-text">Aligned.sorted.bam</text>
+
+                    <rect x="10" y="54" width="130" height="22" class="file-box"/>
+                    <text x="20" y="69" class="file-text">Log.final.out</text>
+                </g>
+
+                <!-- Alignment Arrows -->
+                <path class="edge" d="M280,57 L300,57" stroke="#8b5cf6" marker-end="url(#arrow)"/>
+            </g>
+
+            <!-- ==================== QUANTIFICATION SECTION ==================== -->
+            <g transform="translate(0, 500)">
+                <text x="0" y="0" class="section-title">📈 QUANTIFICATION | 定量分析</text>
+
+                <g class="node" transform="translate(0, 15)">
+                    <rect width="130" height="85" fill="url(#grad-green)"/>
+                    <text x="65" y="22" text-anchor="middle" font-weight="bold">featureCounts</text>
+                    <text x="65" y="40" text-anchor="middle" class="node-subtitle">基因计数</text>
+                    <text x="10" y="60" class="node-small">• Exon-level</text>
+                    <text x="10" y="73" class="node-small">• Gene ID mapping</text>
+                </g>
+
+                <!-- Quant Output -->
+                <g transform="translate(150, 15)">
+                    <rect width="150" height="85" class="panel"/>
+                    <text x="10" y="18" class="legend-text">输出文件:</text>
+
+                    <rect x="10" y="28" width="130" height="22" class="file-box"/>
+                    <text x="20" y="43" class="file-text">counts.txt</text>
+
+                    <rect x="10" y="54" width="130" height="22" class="file-box"/>
+                    <text x="20" y="69" class="file-text">counts.txt.summary</text>
+                </g>
+
+                <!-- Quant Arrow -->
+                <path class="edge" d="M130,57 L150,57" stroke="#10b981" marker-end="url(#arrow)"/>
+            </g>
+
+            <!-- ==================== MULTIQC SECTION ==================== -->
+            <g transform="translate(330, 500)">
+                <text x="0" y="0" class="section-title">📊 MULTIQC | 汇总报告</text>
+
+                <g class="node" transform="translate(0, 15)">
+                    <rect width="130" height="85" fill="url(#grad-pink)"/>
+                    <text x="65" y="22" text-anchor="middle" font-weight="bold">MultiQC</text>
+                    <text x="65" y="40" text-anchor="middle" class="node-subtitle">综合质控报告</text>
+                    <text x="10" y="60" class="node-small">• All samples</text>
+                    <text x="10" y="73" class="node-small">• Visualize</text>
+                </g>
+
+                <g transform="translate(150, 15)">
+                    <rect width="160" height="85" class="panel"/>
+                    <text x="10" y="18" class="legend-text">输出文件:</text>
+
+                    <rect x="10" y="28" width="140" height="22" class="file-box"/>
+                    <text x="20" y="43" class="file-text">multiqc_report.html</text>
+
+                    <rect x="10" y="54" width="140" height="22" class="file-box"/>
+                    <text x="20" y="69" class="file-text">multiqc_data/</text>
+                </g>
+
+                <path class="edge" d="M130,57 L150,57" stroke="#ec4899" marker-end="url(#arrow)"/>
+            </g>
+
+            <!-- ==================== STATISTICS PANEL ==================== -->
+            <g transform="translate(680, 30)">
+                <rect x="0" y="0" width="280" height="560" class="panel"/>
+                <text x="140" y="25" text-anchor="middle" class="title-text" style="font-size:14px">📊 Mapping Statistics</text>
+
+                <!-- Global Stats -->
+                <g transform="translate(15, 45)">
+                    <rect width="115" height="70" class="metric-card"/>
+                    <text x="57" y="25" text-anchor="middle" class="stat-value">0</text>
+                    <text x="57" y="45" text-anchor="middle" class="stat-label">Total Reads</text>
+                    <text x="57" y="60" text-anchor="middle" class="node-small">样本总计</text>
+                </g>
+
+                <g transform="translate(145, 45)">
+                    <rect width="115" height="70" class="metric-card"/>
+                    <text x="57" y="25" text-anchor="middle" class="stat-value">0%</text>
+                    <text x="57" y="45" text-anchor="middle" class="stat-label">Mapping Rate</text>
+                    <text x="57" y="60" text-anchor="middle" class="node-small">总比对率</text>
+                </g>
+
+                <!-- Sample 1 Stats -->
+                <g transform="translate(15, 125)">
+                    <text x="0" y="0" class="legend-text">Sample: SRR001</text>
+                    <rect width="245" height="80" class="metric-card"/>
+
+                    <g transform="translate(10, 15)">
+                        <text x="0" y="0" class="stat-label">Total</text>
+                        <text x="0" y="18" class="stat-value" style="font-size:12px">10M</text>
+                    </g>
+                    <g transform="translate(65, 15)">
+                        <text x="0" y="0" class="stat-label">Unique</text>
+                        <text x="0" y="18" class="stat-value" style="font-size:12px">8.5M</text>
+                    </g>
+                    <g transform="translate(120, 15)">
+                        <text x="0" y="0" class="stat-label">Multi</text>
+                        <text x="0" y="18" class="stat-value" style="font-size:12px">1.2M</text>
+                    </g>
+                    <g transform="translate(175, 15)">
+                        <text x="0" y="0" class="stat-label">Rate</text>
+                        <text x="0" y="18" class="stat-value" style="font-size:12px">97.0%</text>
+                    </g>
+                    <rect x="10" y="45" width="225" height="8" fill="#1a2a3a" rx="4"/>
+                    <rect x="10" y="45" width="218" height="8" fill="url(#grad-green)" rx="4"/>
+                </g>
+
+                <!-- Sample 2 Stats -->
+                <g transform="translate(15, 215)">
+                    <text x="0" y="0" class="legend-text">Sample: SRR002</text>
+                    <rect width="245" height="80" class="metric-card"/>
+
+                    <g transform="translate(10, 15)">
+                        <text x="0" y="0" class="stat-label">Total</text>
+                        <text x="0" y="18" class="stat-value" style="font-size:12px">12M</text>
+                    </g>
+                    <g transform="translate(65, 15)">
+                        <text x="0" y="0" class="stat-label">Unique</text>
+                        <text x="0" y="18" class="stat-value" style="font-size:12px">9.8M</text>
+                    </g>
+                    <g transform="translate(120, 15)">
+                        <text x="0" y="0" class="stat-label">Multi</text>
+                        <text x="0" y="18" class="stat-value" style="font-size:12px">1.5M</text>
+                    </g>
+                    <g transform="translate(175, 15)">
+                        <text x="0" y="0" class="stat-label">Rate</text>
+                        <text x="0" y="18" class="stat-value" style="font-size:12px">94.2%</text>
+                    </g>
+                    <rect x="10" y="45" width="225" height="8" fill="#1a2a3a" rx="4"/>
+                    <rect x="10" y="45" width="212" height="8" fill="url(#grad-green)" rx="4"/>
+                </g>
+
+                <!-- File Structure -->
+                <g transform="translate(15, 310)">
+                    <text x="0" y="0" class="legend-text">📁 Output Structure</text>
+                    <rect width="245" height="240" class="panel"/>
+
+                    <text x="15" y="25" class="file-text" fill="#888">output_dir/</text>
+                    <text x="25" y="43" class="file-text" fill="#666">├── qc/</text>
+                    <text x="25" y="59" class="file-text" fill="#666">├── fastp/</text>
+                    <text x="25" y="75" class="file-text" fill="#666">├── alignment/</text>
+                    <text x="25" y="91" class="file-text" fill="#666">├── quantification/</text>
+                    <text x="25" y="107" class="file-text" fill="#666">├── multiqc/</text>
+                    <text x="25" y="123" class="file-text" fill="#666">├── logs/</text>
+                    <text x="25" y="139" class="file-text" fill="#666">├── samples/</text>
+                    <text x="35" y="155" class="file-text" fill="#5a8a5a">│   ├── sample1/</text>
+                    <text x="35" y="171" class="file-text" fill="#5a8a5a">│   └── sample2/</text>
+                    <text x="25" y="187" class="file-text" fill="#888">└── summary_report.json</text>
+
+                    <line x1="15" y1="200" x2="230" y2="200" stroke="#2a3a5a"/>
+                    <text x="15" y="220" class="legend-text">Key Metrics:</text>
+                    <text x="15" y="240" class="node-small">• Mapping Rate: 95.6%</text>
+                    <text x="15" y="256" class="node-small">• Avg Depth: 42.3x</text>
+                    <text x="15" y="272" class="node-small">• Genes Detected: 25,432</text>
+                </g>
+            </g>
+
+            <!-- ==================== FLOW CONNECTIONS ==================== -->
+            <g id="flow-lines" opacity="0.6">
+                <!-- QC to Alignment -->
+                <path d="M460,100 Q500,120 500,180" stroke="#f59e0b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+                <!-- Alignment to Quant -->
+                <path d="M500,260 Q500,320 500,400" stroke="#8b5cf6" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+                <!-- Quant to MultiQC -->
+                <path d="M500,480 L500,520" stroke="#10b981" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+            </g>
+
+            <!-- ==================== LEGEND ==================== -->
+            <g transform="translate(0, 620)">
+                <rect width="650" height="50" class="panel"/>
+                <text x="15" y="20" class="legend-text">图例:</text>
+
+                <rect x="70" y="12" width="20" height="12" fill="url(#grad-blue)"/>
+                <text x="95" y="22" class="node-small">输入</text>
+
+                <rect x="130" y="12" width="20" height="12" fill="url(#grad-orange)"/>
+                <text x="155" y="22" class="node-small">QC</text>
+
+                <rect x="185" y="12" width="20" height="12" fill="url(#grad-purple)"/>
+                <text x="210" y="22" class="node-small">比对</text>
+
+                <rect x="250" y="12" width="20" height="12" fill="url(#grad-green)"/>
+                <text x="275" y="22" class="node-small">定量</text>
+
+                <rect x="315" y="12" width="20" height="12" fill="url(#grad-pink)"/>
+                <text x="340" y="22" class="node-small">报告</text>
+
+                <line x1="380" y1="18" x2="420" y2="18" stroke="#5a6a8a" stroke-width="2"/>
+                <text x="430" y="22" class="node-small">数据流向</text>
+
+                <rect x="500" y="12" width="20" height="12" class="file-box" stroke="#3a4a6a"/>
+                <text x="525" y="22" class="node-small">输出文件</text>
+            </g>
+        </g>
+    </svg>
+
+    <script>
+        let scale = 1;
+        let translateX = 0;
+        let translateY = 0;
+        let isDragging = false;
+        let startX, startY;
+        const viewport = document.getElementById('viewport');
+        const svg = document.getElementById('mainSvg');
+
+        svg.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.node')) return;
+            isDragging = true;
+            startX = e.clientX - translateX;
+            startY = e.clientY - translateY;
+            svg.style.cursor = 'grabbing';
+        });
+
+        svg.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            translateX = e.clientX - startX;
+            translateY = e.clientY - startY;
+            viewport.setAttribute('transform', `translate(${translateX}, ${translateY}) scale(${scale})`);
+        });
+
+        svg.addEventListener('mouseup', () => {
+            isDragging = false;
+            svg.style.cursor = 'grab';
+        });
+
+        svg.addEventListener('mouseleave', () => {
+            isDragging = false;
+            svg.style.cursor = 'grab';
+        });
+
+        svg.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? 0.9 : 1.1;
+            scale = Math.max(0.3, Math.min(2.5, scale * delta));
+            viewport.setAttribute('transform', `translate(${translateX}, ${translateY}) scale(${scale})`);
+        });
+
+        document.querySelectorAll('.node').forEach(node => {
+            let nodeTranslateX = 0, nodeTranslateY = 0;
+            let nodeStartX, nodeStartY;
+            let nodeIsDragging = false;
+
+            node.addEventListener('mousedown', (e) => {
+                e.stopPropagation();
+                nodeIsDragging = true;
+                nodeStartX = e.clientX;
+                nodeStartY = e.clientY;
+
+                const transform = node.getAttribute('transform') || '';
+                const match = transform.match(/translate\(([^,]+),\s*([^)]+)\)/);
+                if (match) {
+                    nodeTranslateX = parseFloat(match[1]);
+                    nodeTranslateY = parseFloat(match[2]);
+                }
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (!nodeIsDragging) return;
+                const dx = e.clientX - nodeStartX;
+                const dy = e.clientY - nodeStartY;
+                nodeTranslateX += dx;
+                nodeTranslateY += dy;
+                nodeStartX = e.clientX;
+                nodeStartY = e.clientY;
+                node.setAttribute('transform', `translate(${nodeTranslateX}, ${nodeTranslateY})`);
+            });
+
+            document.addEventListener('mouseup', () => {
+                nodeIsDragging = false;
+            });
+        });
+
+        function resetView() {
+            scale = 1;
+            translateX = 0;
+            translateY = 0;
+            viewport.setAttribute('transform', 'translate(50, 50) scale(1)');
+        }
+
+        function zoomIn() { scale = Math.min(2.5, scale * 1.2); viewport.setAttribute('transform', `translate(${translateX}, ${translateY}) scale(${scale})`); }
+        function zoomOut() { scale = Math.max(0.3, scale * 0.8); viewport.setAttribute('transform', `translate(${translateX}, ${translateY}) scale(${scale})`); }
+    </script>
+</body>
+</html>
